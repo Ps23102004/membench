@@ -154,11 +154,48 @@ class OracleBackend:
 def test_grep_scores_worse_than_oracle_on_supersession():
     scenario = load_scenario(SCENARIOS_DIR / "supersession.json")
     grep_records = run_probe_records(GrepBackend(), scenario)
-    oracle_records = run_probe_records(OracleBackend(), scenario)
+    # OracleBackend only works by reading the scenario's hand-authored 'topic'
+    # tag — that tag is the answer key, so run_probe_records strips it by
+    # default (see runner.py). expose_scenario_meta=True opts back in,
+    # deliberately, to measure this exploit rather than leave it undisclosed.
+    oracle_records = run_probe_records(OracleBackend(), scenario, expose_scenario_meta=True)
     grep_score = aggregate(grep_records)
     oracle_score = aggregate(oracle_records)
     assert oracle_score["recall@k"] > grep_score["recall@k"]
     assert oracle_score["staleness@1"] < grep_score["staleness@1"]
+
+
+class NullBackend:
+    """Returns nothing, ever. Exists to pin the abstention exploit: a
+    benchmark that scores silence as 'not stale' would rank this first."""
+
+    def reset(self):
+        pass
+
+    def write(self, text, meta=None):
+        pass
+
+    def query(self, q, k):
+        return []
+
+
+def test_null_backend_does_not_top_leaderboard():
+    scenario = load_scenario(SCENARIOS_DIR / "supersession.json")
+    null_score = aggregate(run_probe_records(NullBackend(), scenario))
+    grep_score = aggregate(run_probe_records(GrepBackend(), scenario))
+
+    # Silence must not look "fresh" — staleness@1 is undefined, not a free 0.0.
+    assert null_score["staleness@1"] is None
+    assert null_score["abstention_rate"] == 1.0
+    assert null_score["recall@k"] == 0.0
+
+    # And the leaderboard's actual sort (by recall@k, descending — see
+    # cli.py's cmd_leaderboard) must rank the silent backend last, not first.
+    ranked = sorted(
+        [("null", null_score), ("grep", grep_score)],
+        key=lambda kv: -(kv[1]["recall@k"] or 0.0),
+    )
+    assert ranked[0][0] == "grep", "a backend that never answers must not top the leaderboard"
 
 
 def test_embed_backend_ranks_relevant_text_higher(monkeypatch=None):

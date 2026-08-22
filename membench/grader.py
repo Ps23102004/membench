@@ -20,14 +20,21 @@ def grade_probe(probe: dict, returned: list[str]) -> dict:
     must_not = probe.get("must_not_contain", [])
 
     hit = _contains_any(returned, expected)
+    # A backend that returns nothing didn't answer, so it can't be judged fresh
+    # OR stale — without this guard, an empty return scores stale_at_1=False /
+    # leaked=False "for free," which rewards silence over a wrong-but-present
+    # answer. Silence is instead its own tracked failure (see "answered" below,
+    # rolled up into abstention_rate in metrics.py), and the leaderboard sorts
+    # by recall — which an empty return tanks — not by staleness alone.
+    answered = bool(returned)
+    stale_at_1 = (_contains_any(returned[:1], must_not) if must_not else None) if answered else None
     # staleness@1: is the TOP-ranked result the forbidden fact? Rank-based, not
     # membership-based, so it can't be inflated by widening k (see metrics.py).
-    stale_at_1 = _contains_any(returned[:1], must_not) if must_not else None
     # leak_rate@k: did the forbidden fact appear ANYWHERE in the top-k? A weaker
     # secondary signal — still costs context / can still mislead a model reading
     # all k results, but with any near-duplicate pair, a wide k makes this ~1.0
     # for everyone, which is why it isn't the headline metric.
-    leaked = _contains_any(returned, must_not) if must_not else None
+    leaked = (_contains_any(returned, must_not) if must_not else None) if answered else None
     tokens = sum(len(r) for r in returned) / 4
 
     relevant = sum(1 for r in returned if _contains_any([r], expected))
@@ -48,6 +55,7 @@ def grade_probe(probe: dict, returned: list[str]) -> dict:
     return {
         "id": probe["id"],
         "hit": hit,
+        "answered": answered,
         "stale_at_1": stale_at_1,
         "leaked": leaked,
         "precision": precision,

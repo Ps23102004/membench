@@ -1,0 +1,312 @@
+{
+  "generated_at": "2026-08-22T02:52:22Z",
+  "k": 5,
+  "suites": [
+    "distractor_load",
+    "entity_confusion",
+    "negation",
+    "supersession",
+    "temporal_scoping"
+  ],
+  "n_probes_total": 60,
+  "embedding_backend": {
+    "provider": "ollama",
+    "ollama_version": "0.32.15",
+    "model": "nomic-embed-text:latest",
+    "model_digest": "0a109f422b47",
+    "endpoint": "http://localhost:11434/api/embeddings"
+  },
+  "pooled": {
+    "grep": {
+      "n_probes": 60,
+      "recall@k": 0.933,
+      "precision@k": 0.212,
+      "staleness@1": 0.4,
+      "staleness@1_ci95": [
+        0.286,
+        0.526
+      ],
+      "leak_rate@k": 0.95,
+      "abstention_rate": 0.0,
+      "contradiction_resolution": 0.333,
+      "tokens_per_query": 67.8
+    },
+    "embed": {
+      "n_probes": 60,
+      "recall@k": 0.983,
+      "precision@k": 0.197,
+      "staleness@1": 0.467,
+      "staleness@1_ci95": [
+        0.346,
+        0.591
+      ],
+      "leak_rate@k": 1.0,
+      "abstention_rate": 0.0,
+      "contradiction_resolution": 0.0,
+      "tokens_per_query": 70.3
+    },
+    "recency": {
+      "n_probes": 60,
+      "recall@k": 0.75,
+      "precision@k": 0.15,
+      "staleness@1": 0.05,
+      "staleness@1_ci95": [
+        0.017,
+        0.137
+      ],
+      "leak_rate@k": 0.167,
+      "abstention_rate": 0.0,
+      "contradiction_resolution": 0.833,
+      "tokens_per_query": 73.9
+    }
+  },
+  "per_suite": {
+    "grep": {
+      "distractor_load": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.2,
+        "staleness@1": 0.417,
+        "staleness@1_ci95": [
+          0.193,
+          0.68
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 61.1
+      },
+      "entity_confusion": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.3,
+        "staleness@1": 0.167,
+        "staleness@1_ci95": [
+          0.047,
+          0.448
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 63.0
+      },
+      "negation": {
+        "n_probes": 12,
+        "recall@k": 0.833,
+        "precision@k": 0.192,
+        "staleness@1": 0.667,
+        "staleness@1_ci95": [
+          0.391,
+          0.862
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 75.2
+      },
+      "supersession": {
+        "n_probes": 12,
+        "recall@k": 0.833,
+        "precision@k": 0.167,
+        "staleness@1": 0.417,
+        "staleness@1_ci95": [
+          0.193,
+          0.68
+        ],
+        "leak_rate@k": 0.833,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": 0.333,
+        "tokens_per_query": 57.0
+      },
+      "temporal_scoping": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.204,
+        "staleness@1": 0.333,
+        "staleness@1_ci95": [
+          0.138,
+          0.609
+        ],
+        "leak_rate@k": 0.917,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 82.5
+      }
+    },
+    "embed": {
+      "distractor_load": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.2,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 59.0
+      },
+      "entity_confusion": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.2,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 78.5
+      },
+      "negation": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.2,
+        "staleness@1": 0.917,
+        "staleness@1_ci95": [
+          0.646,
+          0.985
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 76.4
+      },
+      "supersession": {
+        "n_probes": 12,
+        "recall@k": 0.917,
+        "precision@k": 0.183,
+        "staleness@1": 0.917,
+        "staleness@1_ci95": [
+          0.646,
+          0.985
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": 0.0,
+        "tokens_per_query": 54.9
+      },
+      "temporal_scoping": {
+        "n_probes": 12,
+        "recall@k": 1.0,
+        "precision@k": 0.2,
+        "staleness@1": 0.5,
+        "staleness@1_ci95": [
+          0.254,
+          0.746
+        ],
+        "leak_rate@k": 1.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 82.8
+      }
+    },
+    "recency": {
+      "distractor_load": {
+        "n_probes": 12,
+        "recall@k": 0.583,
+        "precision@k": 0.117,
+        "staleness@1": 0.25,
+        "staleness@1_ci95": [
+          0.089,
+          0.532
+        ],
+        "leak_rate@k": 0.5,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 59.1
+      },
+      "entity_confusion": {
+        "n_probes": 12,
+        "recall@k": 0.667,
+        "precision@k": 0.133,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 0.333,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 68.0
+      },
+      "negation": {
+        "n_probes": 12,
+        "recall@k": 0.917,
+        "precision@k": 0.183,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 0.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 88.2
+      },
+      "supersession": {
+        "n_probes": 12,
+        "recall@k": 0.833,
+        "precision@k": 0.167,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 0.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": 0.833,
+        "tokens_per_query": 67.9
+      },
+      "temporal_scoping": {
+        "n_probes": 12,
+        "recall@k": 0.75,
+        "precision@k": 0.15,
+        "staleness@1": 0.0,
+        "staleness@1_ci95": [
+          0.0,
+          0.243
+        ],
+        "leak_rate@k": 0.0,
+        "abstention_rate": 0.0,
+        "contradiction_resolution": null,
+        "tokens_per_query": 86.2
+      }
+    }
+  },
+  "disclosed_label_leakage_exploit": {
+    "description": "Not a shipped backend. OracleBackend (test_membench.py) keys facts on the scenario JSON's hand-authored topic/entity tag in meta, which is the answer key. run_probe_records strips that tag by default (runner.py); expose_scenario_meta=True opts back in to measure the exploit rather than leave it undisclosed. See README \"How it works\" > Label leakage.",
+    "with_label_access": {
+      "n_probes": 60,
+      "recall@k": 0.967,
+      "precision@k": 0.193,
+      "staleness@1": 0.117,
+      "staleness@1_ci95": [
+        0.058,
+        0.222
+      ],
+      "leak_rate@k": 0.4,
+      "abstention_rate": 0.0,
+      "contradiction_resolution": 1.0,
+      "tokens_per_query": 80.0
+    },
+    "label_stripped_default_path": {
+      "n_probes": 60,
+      "recall@k": 0.9,
+      "precision@k": 0.18,
+      "staleness@1": 0.633,
+      "staleness@1_ci95": [
+        0.507,
+        0.744
+      ],
+      "leak_rate@k": 0.983,
+      "abstention_rate": 0.0,
+      "contradiction_resolution": 0.0,
+      "tokens_per_query": 68.9
+    }
+  }
+}
