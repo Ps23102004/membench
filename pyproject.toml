@@ -1,0 +1,18 @@
+[project]
+name = "membench"
+version = "0.1.0"
+description = "A small, sharp adversarial benchmark for agent memory staleness."
+authors = [{ name = "Parth Singh" }]
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+membench = "membench.cli:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["membench*"]
