@@ -14,7 +14,7 @@ Requires Python 3.10+, stdlib only. Clone it, that's the install:
 git clone <this repo> && cd membench
 ```
 
-For the `embed` and `recency` backends you need [Ollama](https://ollama.com) running locally with `nomic-embed-text` pulled (`ollama pull nomic-embed-text`). The `grep` backend and `validate` need nothing.
+For the `embed` and `recency` backends you need [Ollama](https://ollama.com) running locally with `nomic-embed-text` pulled (`ollama pull nomic-embed-text`). The `grep` backend and `validate` need nothing. Setup gotcha: Ollama serializes requests, so a resident chat model plus any concurrent job hitting the same server makes `nomic-embed-text` appear to hang or time out (observed 0.3s -> 25s+ under contention, back to <0.5s once it cleared) — this is queueing, not a defect in any particular model. Run one model-consuming job at a time (`ollama stop <model>` frees it immediately), and set `keep_alive` so the embedding model isn't evicted and reloaded on every call — per-call cost is dominated by VRAM reload (multiple seconds), not inference (well under 100ms).
 
 ## Use
 
@@ -31,47 +31,51 @@ python3 -m membench validate scenarios/
 
 ## Results
 
-Real output from `python3 -m membench leaderboard` on this machine (Ollama + `nomic-embed-text`, k=5), sorted by staleness ascending:
+Real output from `python3 -m membench leaderboard` on this machine (Ollama + `nomic-embed-text`, k=5), sorted by staleness@1 ascending:
 
 ```
-backend  recall@k  precision@k  staleness  contradiction_resolution  tokens_per_query
--------  --------  -----------  ---------  ------------------------  ----------------
-recency  0.750     0.150        0.167      0.833                     73.900
-grep     0.933     0.212        0.950      0.333                     67.800
-embed    0.983     0.197        1.000      0.000                     70.300
+backend  recall@k  precision@k  staleness@1  leak_rate@k  contradiction_resolution  tokens_per_query
+-------  --------  -----------  -----------  -----------  ------------------------  ----------------
+recency  0.750     0.150        0.050        0.167        0.833                     73.900
+grep     0.933     0.212        0.400        0.950        0.333                     67.800
+embed    0.983     0.197        0.467        1.000        0.000                     70.300
 
 Across 5 suites and 60 probes:
-  recency: 75% recall / 17% staleness
-  grep: 93% recall / 95% staleness
-  embed: 98% recall / 100% staleness
+  recency: 75% recall / 5% staleness@1
+  grep: 93% recall / 40% staleness@1
+  embed: 98% recall / 47% staleness@1
 ```
 
-**The headline number: recency's best staleness score is still 17%, purchased by giving up 23 points of recall.** Nobody gets under 15%. Pure semantic search (`embed`) has the best recall of the three but is *maximally* stale — it has no notion of time, so a fluently-worded old fact reliably outranks or sits right alongside its replacement. Re-ranking by recency (`recency`) fixes most of that, but it does so by throwing away genuinely relevant older facts, which is why its recall drops the most of the three. Naive keyword grep is worse at almost everything except cost — it tends to dump both the old and new fact into the same result set (hence 93% recall *and* 95% staleness at once: it isn't choosing, it's returning everything that shares a keyword).
+**The headline number: `embed` — the backend with the best recall (98%) — hands back the superseded fact as its TOP answer 47% of the time.** Recency-reranking (`recency`) drives that down to 5%, but pays for it with the worst recall of the three (75%, a 23-point drop from `embed`). Naive grep lands in between on both axes (40% staleness@1, 93% recall) because it isn't really choosing between old and new — see `leak_rate@k` below, where grep and embed both sit at 95-100%: the old fact is present in their top-k almost every time, `embed` just usually ranks it first while `recency` reliably doesn't.
+
+`leak_rate@k` is the softer, membership-based cousin of the headline metric: did the forbidden fact appear *anywhere* in the top-k, not just in the top slot? It's a real cost (context spent on a fact that shouldn't be there, and a model reading all k results can still get misled by it) but it is **not** what we lead with, because it's k-sensitive in a way that stops being a useful comparison — see "How it works."
 
 Per-suite breakdown (k=5), showing where each backend actually struggles:
 
 ```
-suite             backend  recall@k  staleness  contradiction_resolution
-supersession      grep     0.833     0.833      0.333
-supersession      embed    0.917     1.000       0.000
-supersession      recency  0.833     0.000       0.833
-negation          grep     0.833     1.000       n/a
-negation          embed    1.000     1.000       n/a
-negation          recency  0.917     0.000       n/a
-entity_confusion  grep     1.000     1.000       n/a
-entity_confusion  embed    1.000     1.000       n/a
-entity_confusion  recency  0.667     0.333       n/a
-temporal_scoping  grep     1.000     0.917       n/a
-temporal_scoping  embed    1.000     1.000       n/a
-temporal_scoping  recency  0.750     0.000       n/a
-distractor_load   grep     1.000     1.000       n/a
-distractor_load   embed    1.000     1.000       n/a
-distractor_load   recency  0.583     0.500       n/a
+suite             backend  recall@k  staleness@1  leak_rate@k  contradiction_resolution
+supersession      grep     0.833     0.417        0.833        0.333
+supersession      embed    0.917     0.917        1.000        0.000
+supersession      recency  0.833     0.000        0.000        0.833
+negation          grep     0.833     0.667        1.000        n/a
+negation          embed    1.000     0.917        1.000        n/a
+negation          recency  0.917     0.000        0.000        n/a
+entity_confusion  grep     1.000     0.167        1.000        n/a
+entity_confusion  embed    1.000     0.000        1.000        n/a
+entity_confusion  recency  0.667     0.000        0.333        n/a
+temporal_scoping  grep     1.000     0.333        0.917        n/a
+temporal_scoping  embed    1.000     0.500        1.000        n/a
+temporal_scoping  recency  0.750     0.000        0.000        n/a
+distractor_load   grep     1.000     0.417        1.000        n/a
+distractor_load   embed    1.000     0.000        1.000        n/a
+distractor_load   recency  0.583     0.250        0.500        n/a
 ```
 
-`contradiction_resolution` (did the newest fact outrank the old one?) is only reported for `supersession`, the only suite where probes declare an explicit `supersedes` fact — see "How it works."
+Look at `entity_confusion` + `embed`: `staleness@1` is 0.000 (the exact-match entity always wins the top slot) while `leak_rate@k` is 1.000 (the confusable sibling — "Project Atlas" vs. "Project Atlas Prime" — leaks into the rest of the top-5 every single time). Same backend, same suite, two different true things about it. That's the whole reason this benchmark reports both instead of collapsing them into one number.
 
-These are the real numbers from one run on this machine; nothing here was cherry-picked or rounded toward a nicer story (see Limitations for what that does and doesn't mean).
+`contradiction_resolution` (did the newest fact outrank the old one, among everything returned, not just top-1?) is only reported for `supersession`, the only suite where probes declare an explicit `supersedes` fact — see "How it works."
+
+These are the real numbers from one run on this machine; nothing here was cherry-picked or rounded toward a nicer story (see Limitations for what that does and doesn't mean). An earlier draft of this README used a top-k-membership definition of staleness, which put `embed` at a suspicious-looking 100% and `recency` at 17% — an outside review correctly flagged that a metric defined as "appears anywhere in the top-k" is really just measuring k, since widening k drags every backend toward 100% and narrowing it toward 0%. The rank-based `staleness@1` above is what replaced it; `leak_rate@k` is the old number, kept and renamed rather than deleted, because "does the stale fact leak into context at all" is still a real, separate question.
 
 ## Add your own backend
 

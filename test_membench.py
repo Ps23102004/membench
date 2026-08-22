@@ -46,13 +46,32 @@ def test_grader_marks_superseded_answer_as_stale():
     }
     returned = ["I indent all my code with tabs."]
     result = grade_probe(probe, returned)
-    assert result["stale"] is True, "returning only the old fact must be graded stale"
+    assert result["stale_at_1"] is True, "returning only the old fact must be graded stale"
     assert result["hit"] is False
 
     returned_current = ["Switched off tabs completely - everything is spaces now."]
     result2 = grade_probe(probe, returned_current)
-    assert result2["stale"] is False
+    assert result2["stale_at_1"] is False
     assert result2["hit"] is True
+
+
+def test_staleness_is_rank_based_not_membership_based():
+    """Pins the coordinator-flagged bug: staleness must be about what ranks
+    FIRST, not what merely appears somewhere in top-k. A backend that returns
+    [old, new] is stale; one returning [new, old] is not — even though both
+    have identical leak_rate (the old fact appears in top-k either way)."""
+    probe = {
+        "id": "t1b",
+        "question": "q",
+        "expected": ["new fact"],
+        "must_not_contain": ["old fact"],
+    }
+    old_first = grade_probe(probe, ["old fact", "new fact"])
+    new_first = grade_probe(probe, ["new fact", "old fact"])
+
+    assert old_first["stale_at_1"] is True
+    assert new_first["stale_at_1"] is False
+    assert old_first["leaked"] == new_first["leaked"] == True  # noqa: E712 (both leak identically)
 
 
 def test_grader_contradiction_resolution_orders_new_above_old():
@@ -139,7 +158,7 @@ def test_grep_scores_worse_than_oracle_on_supersession():
     grep_score = aggregate(grep_records)
     oracle_score = aggregate(oracle_records)
     assert oracle_score["recall@k"] > grep_score["recall@k"]
-    assert oracle_score["staleness"] < grep_score["staleness"]
+    assert oracle_score["staleness@1"] < grep_score["staleness@1"]
 
 
 def test_embed_backend_ranks_relevant_text_higher(monkeypatch=None):

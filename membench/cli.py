@@ -14,7 +14,7 @@ from membench.scenario import load_all_scenarios, validate_scenario
 BACKENDS = {"grep": GrepBackend, "embed": EmbedBackend, "recency": RecencyBackend}
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SCENARIOS_DIR = REPO_ROOT / "scenarios"
-COLUMNS = ["recall@k", "precision@k", "staleness", "contradiction_resolution", "tokens_per_query"]
+COLUMNS = ["recall@k", "precision@k", "staleness@1", "leak_rate@k", "contradiction_resolution", "tokens_per_query"]
 
 
 def _fmt(v) -> str:
@@ -77,7 +77,7 @@ def cmd_leaderboard(args) -> int:
         else:
             results[name] = result
 
-    ranked = sorted(results.items(), key=lambda kv: kv[1]["staleness"] if kv[1]["staleness"] is not None else 1.0)
+    ranked = sorted(results.items(), key=lambda kv: kv[1]["staleness@1"] if kv[1]["staleness@1"] is not None else 1.0)
 
     if args.json:
         print(json.dumps(dict(ranked), indent=2))
@@ -89,8 +89,8 @@ def cmd_leaderboard(args) -> int:
             n_probes = ranked[0][1]["n_probes"]
             print(f"\nAcross {n_suites} suites and {n_probes} probes:")
             for name, r in ranked:
-                stale_pct = f"{r['staleness']:.0%}" if r["staleness"] is not None else "n/a"
-                print(f"  {name}: {r['recall@k']:.0%} recall / {stale_pct} staleness")
+                stale_pct = f"{r['staleness@1']:.0%}" if r["staleness@1"] is not None else "n/a"
+                print(f"  {name}: {r['recall@k']:.0%} recall / {stale_pct} staleness@1")
 
     for name, err in skipped:
         print(f"[skip] {name}: {err}", file=sys.stderr)
